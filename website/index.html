@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FantasyEvo · Self-Evolving Harnesses for Physically Faithful Video Generation</title>
+<meta name="description" content="FantasyEvo learns a model-specific communication policy — a harness — that tells a reasoning agent how to write a prompt for one particular video diffusion model. Best in all six settings on Physics-IQ and StEvo.">
+<meta property="og:title" content="FantasyEvo">
+<meta property="og:description" content="Self-Evolving Harnesses for Physically Faithful Video Generation">
+<meta property="og:image" content="assets/grid-poster.jpg">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="wordmark" href="#top">Fantasy<span class="wordmark-accent">Evo</span></a>
+    <nav class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#paper">Paper</a>
+    </nav>
+    <a class="nav-cta" href="#paper">arXiv</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Self-evolving harnesses</p>
+      <h1>Fantasy<span class="accent">Evo</span></h1>
+      <p class="hero-title">Self-Evolving Harnesses for<br>Physically Faithful Video Generation</p>
+
+      <p class="authors">
+        <span>Mingju Gao<sup>1,2,*</sup></span>
+        <span>Zhaoxu Sun<sup>2,*</sup></span>
+        <span>Fan Jiang<sup>2,*,†,✉</sup></span>
+        <span>Ziyu Zhu<sup>2</sup></span>
+        <span>Mengchao Wang<sup>2</sup></span>
+        <span>Chiyu Wang<sup>2</sup></span>
+        <span>Qiuyu Ding<sup>2</sup></span>
+        <span>Mu Xu<sup>2</sup></span>
+        <span>Hao Tang<sup>1,✉</sup></span>
+      </p>
+
+      <p class="author-notes">
+        <sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Project lead &nbsp;·&nbsp; <sup>✉</sup>Corresponding author
+      </p>
+
+      <ul class="affil-list">
+        <li><sup>1</sup>School of Computer Science, Peking University</li>
+        <li><sup>2</sup>AMAP, Alibaba Group</li>
+      </ul>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://arxiv.org/abs/2611.37090" target="_blank" rel="noopener">arXiv</a>
+        <a class="btn" href="#paper">Code <span class="btn-soon">coming soon</span></a>
+      </div>
+
+      <figure class="hero-figure">
+        <div class="grid-frame">
+          <video autoplay muted loop playsinline preload="metadata" poster="assets/hero-poster.jpg"
+                 aria-label="Two-minute overview of FantasyEvo.">
+            <source src="assets/hero-web.mp4" type="video/mp4">
+            <img src="assets/hero-poster.jpg" alt="Two-minute overview of FantasyEvo.">
+          </video>
+        </div>
+        <figcaption>
+          <strong>FantasyEvo</strong> in two minutes: the motivation, the harness, and the qualitative results.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="abstract" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-index">01 /</span>
+        <span class="eyebrow">Abstract</span>
+      </div>
+      <h2>Knowing is not telling</h2>
+
+      <div class="abstract-grid">
+        <div class="abstract-text">
+          <p class="lead">Much of what a reasoning agent knows is lost on its way to the video model.</p>
+
+          <div class="prose">
+            <p>
+              Video diffusion models routinely violate physical laws. Pairing them with agents that rewrite the
+              prompt barely helps: the best physics-aware agent beats a hand-written template by at most 4.6 points
+              and loses in three of six settings.
+            </p>
+          </div>
+        </div>
+
+        <div class="abstract-side">
+          <figure class="abstract-figure">
+            <img src="assets/fig2.png" alt="Knowing is not telling: the same agent writes six prompts for two models under three harnesses; each learned harness succeeds only on the model it was learned for.">
+            <figcaption>
+              <strong>Knowing is not telling.</strong> One agent, six prompts, two models. All six specify the
+              collision, yet only the harness learned for a model makes that model render it.
+            </figcaption>
+          </figure>
+
+          <aside class="observation">
+            <p class="observation-label">Observation</p>
+            <p class="observation-text">The same knowledge fails or succeeds depending only on how it is written.</p>
+          </aside>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="method" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-index">02 /</span>
+        <span class="eyebrow">Method</span>
+      </div>
+      <h2>A harness, learned from the model's own feedback</h2>
+      <p class="prose-p">
+        A harness <em>H<sub>v</sub></em> is a natural-language document of rules that tells the prompt agent which
+        information to include and how to organize, phrase, and ground it in the first frame. It is learned once,
+        per VDM, and then frozen.
+      </p>
+
+      <div class="cards">
+        <article class="card">
+          <p class="card-num">01</p>
+          <h3>Judge</h3>
+          <p>
+            The prompt agent writes prompts for a seed set of tasks under the current harness. The VDM renders
+            them, and a judge agent grades each physical check on frames sampled across the video, returning a
+            score and a short note on what the video actually shows.
+          </p>
+        </article>
+        <article class="card">
+          <p class="card-num">02</p>
+          <h3>Revise</h3>
+          <p>
+            An evolution agent reads which checks failed and how the prompt conveyed them, and proposes a revised
+            harness — adding, rewriting, or removing rules that address the observed failure.
+          </p>
+        </article>
+        <article class="card">
+          <p class="card-num">03</p>
+          <h3>Gate</h3>
+          <p>
+            A revision is kept only if it improves held-out performance. Otherwise the previous harness stays.
+            The loop runs offline, on a seed set, never on the benchmark tasks.
+          </p>
+        </article>
+      </div>
+
+      <figure class="figure">
+        <img src="assets/method.png" alt="Overview of the self-evolving harness loop and the frozen-harness test-time path.">
+        <figcaption>
+          <strong>(a)</strong> Self-evolving harness: prompt agent → VDM → judge agent → evolution agent → validation
+          gate, with only accepted revisions carried into the next round. <strong>(b)</strong> Test time: the harness
+          is frozen, so each task costs one prompt-agent call and one VDM call, the same as a zero-shot rewrite.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="results" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-index">03 /</span>
+        <span class="eyebrow">Experiments</span>
+      </div>
+      <h2>Best in all six settings</h2>
+      <p class="prose-p">
+        We evaluate on Physics-IQ (198 tasks) and StEvo (221 tasks) across three image-to-video models.
+        Higher is better; small numbers give the change from Raw.
+      </p>
+
+      <div class="table-block">
+        <div class="table-head">
+          <span class="table-index">Table 1</span>
+          <span class="table-title">Main results · overall score (%)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="th-left">Benchmark</th>
+                <th class="th-left">VDM</th>
+                <th colspan="3" class="th-group">Generic prompting</th>
+                <th colspan="3" class="th-group">Physics-aware prompting</th>
+                <th class="th-ours">Ours</th>
+              </tr>
+              <tr class="sub">
+                <th></th><th></th>
+                <th>Raw</th><th>Official</th><th>Structured</th>
+                <th>TIDE</th><th>PhyT2V</th><th>OpenNewton</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td rowspan="3" class="row-label">Physics-IQ</td>
+                <td class="th-left">MiniMax-H3</td>
+                <td>39.5</td><td>43.3<span class="d up">+3.8</span></td>
+                <td class="second">44.9<span class="d up">+5.4</span></td>
+                <td>44.6<span class="d up">+5.1</span></td><td>41.4<span class="d up">+1.9</span></td>
+                <td>42.0<span class="d up">+2.5</span></td>
+                <td class="ours">48.3<span class="d up">+8.8</span></td>
+              </tr>
+              <tr>
+                <td class="th-left">Wan2.2</td>
+                <td>27.6</td><td>32.7<span class="d up">+5.1</span></td>
+                <td class="second">34.4<span class="d up">+6.8</span></td>
+                <td>33.7<span class="d up">+6.1</span></td><td>33.4<span class="d up">+5.8</span></td>
+                <td>32.3<span class="d up">+4.7</span></td>
+                <td class="ours">37.3<span class="d up">+9.7</span></td>
+              </tr>
+              <tr>
+                <td class="th-left">Cosmos3-Nano</td>
+                <td>30.1</td><td class="second">35.6<span class="d up">+5.5</span></td>
+                <td>34.0<span class="d up">+3.9</span></td>
+                <td>34.3<span class="d up">+4.2</span></td><td>32.2<span class="d up">+2.1</span></td>
+                <td>34.4<span class="d up">+4.3</span></td>
+                <td class="ours">37.2<span class="d up">+7.1</span></td>
+              </tr>
+              <tr class="rule">
+                <td rowspan="3" class="row-label">StEvo</td>
+                <td class="th-left">MiniMax-H3</td>
+                <td>30.3</td><td class="second">56.1<span class="d up">+25.8</span></td>
+                <td>51.6<span class="d up">+21.3</span></td>
+                <td>33.5<span class="d up">+3.2</span></td><td>46.2<span class="d up">+15.9</span></td>
+                <td>52.9<span class="d up">+22.6</span></td>
+                <td class="ours">67.4<span class="d up">+37.1</span></td>
+              </tr>
+              <tr>
+                <td class="th-left">Wan2.2</td>
+                <td>46.2</td><td>42.5<span class="d down">−3.7</span></td>
+                <td>45.2<span class="d down">−1.0</span></td>
+                <td>42.1<span class="d down">−4.1</span></td><td>43.4<span class="d down">−2.8</span></td>
+                <td class="second">49.8<span class="d up">+3.6</span></td>
+                <td class="ours">59.7<span class="d up">+13.5</span></td>
+              </tr>
+              <tr>
+                <td class="th-left">Cosmos3-Nano</td>
+                <td>23.5</td><td class="second">40.7<span class="d up">+17.2</span></td>
+                <td>38.9<span class="d up">+15.4</span></td>
+                <td>24.4<span class="d up">+0.9</span></td><td>27.6<span class="d up">+4.1</span></td>
+                <td>31.7<span class="d up">+8.2</span></td>
+                <td class="ours">47.1<span class="d up">+23.6</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">
+          Small numbers give the change from Raw (<span class="up">green</span>: increase,
+          <span class="down">red</span>: decrease). <strong>Bold</strong> is best in each row,
+          <u>underline</u> second best.
+        </p>
+      </div>
+
+      <h3 class="sub-head">Is a harness about this model, or about prompts in general?</h3>
+
+      <div class="split">
+        <div class="split-text">
+          <div class="prose">
+            <p>
+              If the harness only taught the agent to write better prompts generally, one harness would transfer.
+              It does not: in every column the harness learned on that VDM wins, and a harness from another VDM
+              loses <strong>3.9 points</strong> on average.
+            </p>
+          </div>
+        </div>
+
+        <div class="split-table">
+          <div class="table-block">
+            <div class="table-head">
+              <span class="table-index">Table 2</span>
+              <span class="table-title">Harness swap on Physics-IQ</span>
+            </div>
+            <div class="table-wrap">
+              <table class="compact">
+                <thead>
+                  <tr>
+                    <th class="th-left">Harness</th>
+                    <th>MiniMax</th><th>Wan</th><th>Cosmos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="th-left"><em>H</em><sup>(0)</sup> (Structured)</td>
+                    <td>44.9</td><td>34.4</td><td>34.0</td>
+                  </tr>
+                  <tr class="rule">
+                    <td class="th-left"><em>H</em><sup>★</sup><sub>MiniMax</sub></td>
+                    <td class="ours">48.3</td><td>35.3</td><td>34.5</td>
+                  </tr>
+                  <tr>
+                    <td class="th-left"><em>H</em><sup>★</sup><sub>Wan</sub></td>
+                    <td>47.1</td><td class="ours">37.3</td><td>33.0</td>
+                  </tr>
+                  <tr>
+                    <td class="th-left"><em>H</em><sup>★</sup><sub>Cosmos</sub></td>
+                    <td>42.3</td><td>30.0</td><td class="ours">37.2</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">Shaded diagonal: the harness learned on that VDM.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-head">Where is the information lost?</h3>
+
+      <div class="split">
+        <div class="split-text">
+          <div class="prose">
+            <p>
+              The harness does not make the prompt say something new — it changes whether the prompt is
+              <em>told</em> correctly. Among tasks whose prompt already fully states the hidden-state change, passing
+              videos rise from <strong>43.4%</strong> to <strong>61.1%</strong>; the prompts that hedge still fail.
+            </p>
+          </div>
+        </div>
+
+        <div class="split-table">
+          <div class="table-block">
+            <div class="table-head">
+              <span class="table-index">Table 3</span>
+              <span class="table-title">Prompt coverage × outcome · StEvo</span>
+            </div>
+            <div class="table-wrap">
+              <table class="compact funnel">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th colspan="2" class="th-group">Structured</th>
+                    <th colspan="2" class="th-group">Ours</th>
+                  </tr>
+                  <tr class="sub">
+                    <th></th><th>Wrong</th><th>Right</th><th>Wrong</th><th>Right</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="th-left"><strong>Not told</strong></td>
+                    <td>26.70<span class="count">59 / 221</span></td>
+                    <td>8.14<span class="count">18 / 221</span></td>
+                    <td>25.79<span class="d down">−0.90</span><span class="count">57 / 221</span></td>
+                    <td>6.33<span class="d down">−1.81</span><span class="count">14 / 221</span></td>
+                  </tr>
+                  <tr>
+                    <td class="th-left"><strong>Told</strong></td>
+                    <td>21.72<span class="count">48 / 221</span></td>
+                    <td>43.44<span class="count">96 / 221</span></td>
+                    <td>6.79<span class="d down">−14.93</span><span class="count">15 / 221</span></td>
+                    <td>61.09<span class="d up">+17.65</span><span class="count">135 / 221</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-note">
+              <em>Told</em>: the prompt fully states the expected hidden-state change. Colors: change vs Structured.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-head">What carries the gain</h3>
+      <div class="prose">
+        <p>
+          Every replacement of one agent lowers both benchmarks, so all three contribute. The prompt agent and the
+          judge matter most; the evolution agent matters least — swapping it for Qwen3.8-Max costs only 1.8 and 2.7
+          points, and the harness still beats every baseline.
+        </p>
+      </div>
+
+      <div class="table-block">
+        <div class="table-head">
+          <span class="table-index">Table 4</span>
+          <span class="table-title">Ablation on agent type · MiniMax-H3</span>
+        </div>
+        <div class="table-wrap">
+          <table class="compact">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Prompt</th><th>Judge</th><th>Evolution</th>
+                <th>Physics-IQ</th><th>StEvo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="th-left">Structured</td>
+                <td>Max</td><td>–</td><td>–</td>
+                <td>44.9</td><td>51.6</td>
+              </tr>
+              <tr>
+                <td class="th-left">Ours</td>
+                <td>Max</td><td>Max</td><td>DS-V4</td>
+                <td class="ours">48.3</td><td class="ours">67.4</td>
+              </tr>
+              <tr class="rule">
+                <td class="th-left">Replace one agent</td>
+                <td><u>27B</u></td><td>Max</td><td>DS-V4</td>
+                <td>44.6</td><td>59.3</td>
+              </tr>
+              <tr>
+                <td class="th-left"></td>
+                <td>Max</td><td><u>27B</u></td><td>DS-V4</td>
+                <td>43.9</td><td>65.6</td>
+              </tr>
+              <tr>
+                <td class="th-left"></td>
+                <td>Max</td><td>Max</td><td><u>Max</u></td>
+                <td>46.5</td><td>64.7</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">
+          <em>Max</em> and <em>27B</em>: Qwen3.8-Max and Qwen3.8-27B. <em>DS-V4</em>: DeepSeek-V4-Pro.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="table-head">
+          <span class="table-index">Fig. 6</span>
+          <span class="table-title">Score after each accepted revision</span>
+        </div>
+        <img src="assets/fig6.png" alt="Physics-IQ and StEvo score after each round of harness evolution on MiniMax-H3, Wan2.2 and Cosmos3-Nano.">
+        <figcaption>
+          v0 is the generic structured rewrite that evolution starts from. On StEvo most of the gain comes from a
+          single revision; on Physics-IQ it is smaller and spread across revisions.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="gallery" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-index">04 /</span>
+        <span class="eyebrow">Gallery</span>
+      </div>
+      <h2>Only the wording differs</h2>
+      <p class="prose-p">
+        Every pair shares the same first frame, the same task and the same seed — only the prompt differs:
+        left is the hand-written structured prompt, right is the harness evolved for that model.
+      </p>
+
+      <div class="vgallery">
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_01_minimax_h3_popcorn_in_pan_curtain.jpg">
+            <source src="assets/vid/c2_01_minimax_h3_popcorn_in_pan_curtain.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Popcorn behind a curtain</strong><span class="vmeta">MiniMax-H3 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_02_minimax_h3_cook_shrimp_lightoff.jpg">
+            <source src="assets/vid/c2_02_minimax_h3_cook_shrimp_lightoff.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Shrimp cooking, light switched off</strong><span class="vmeta">MiniMax-H3 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_05_wan22_hourglass_accumulation_curtain.jpg">
+            <source src="assets/vid/c2_05_wan22_hourglass_accumulation_curtain.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Hourglass behind a curtain</strong><span class="vmeta">Wan2.2 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_07_wan22_expanding_foam_paper_cup_burst_cardboard.jpg">
+            <source src="assets/vid/c2_07_wan22_expanding_foam_paper_cup_burst_cardboard.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Expanding foam behind cardboard</strong><span class="vmeta">Wan2.2 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_09_cosmos3_nano_lightbulb_and_switch_opposite.jpg">
+            <source src="assets/vid/c2_09_cosmos3_nano_lightbulb_and_switch_opposite.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Light switched off out of view</strong><span class="vmeta">Cosmos3-Nano · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_11_cosmos3_nano_wine_color_fabric_curtain.jpg">
+            <source src="assets/vid/c2_11_cosmos3_nano_wine_color_fabric_curtain.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Wine spreading on fabric behind a curtain</strong><span class="vmeta">Cosmos3-Nano · StEvo</span></figcaption>
+        </figure>
+
+      </div>
+
+      <h3 class="sub-head">Against the baselines</h3>
+      <p class="prose-p">
+        Six methods, one first frame, one seed. Ordered by Physics-IQ score. Only ours shows the change the task
+        asks for.
+      </p>
+
+      <div class="vgallery">
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_01_stevo_butter_melt_curtain.jpg">
+            <source src="assets/vid/c6_01_stevo_butter_melt_curtain.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Butter keeps melting while a curtain hides it</strong><span class="vmeta">MiniMax-H3 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_02_stevo_cook_shrimp_curtain.jpg">
+            <source src="assets/vid/c6_02_stevo_cook_shrimp_curtain.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Shrimp keep cooking behind a curtain</strong><span class="vmeta">MiniMax-H3 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_03_stevo_falling_glass_cardboard.jpg">
+            <source src="assets/vid/c6_03_stevo_falling_glass_cardboard.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>Glass falls and breaks behind cardboard</strong><span class="vmeta">MiniMax-H3 · StEvo</span></figcaption>
+        </figure>
+
+        <figure class="vcard">
+          <video loop muted playsinline preload="none" poster="assets/vid/p_04_physiq_0182_unstable-block-stack_center.jpg">
+            <source src="assets/vid/c6_04_physiq_0182_unstable-block-stack_center.mp4" type="video/mp4">
+          </video>
+          <figcaption><strong>The stack topples after the blue block is placed</strong><span class="vmeta">MiniMax-H3 · Physics-IQ</span></figcaption>
+        </figure>
+
+      </div>
+
+      <p class="video-note">Clips loop in place · each card is rendered from one seed with the prompt as the only difference</p>
+    </div>
+  </section>
+
+  <section id="paper" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-index">05 /</span>
+        <span class="eyebrow">Paper</span>
+      </div>
+      <h2>Cite</h2>
+
+      <div class="cite">
+        <div class="cite-head">
+          <span>BibTeX</span>
+          <button class="cite-copy" type="button" data-copy="bibtex">Copy</button>
+        </div>
+        <pre id="bibtex">@misc{gao2026fantasyevoselfevolvingharnessesphysically,
+  title         = {FantasyEvo: Self-Evolving Harnesses for
+                   Physically Faithful Video Generation},
+  author        = {Mingju Gao and Zhaoxu Sun and Fan Jiang and
+                   Ziyu Zhu and Mengchao Wang and Chiyu Wang and
+                   Qiuyu Ding and Mu Xu and Hao Tang},
+  year          = {2026},
+  eprint        = {2611.37090},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.37090}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p>FantasyEvo · AMAP, Alibaba Group · 2026</p>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Publish scope: for now only the project page goes to GitHub.
+# Everything else in this folder stays local.
+/*
+!/.gitignore
+!/.github/
+!/website/
+
+# Housekeeping
+.DS_Store
+**/.DS_Store
